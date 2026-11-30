@@ -1,0 +1,9 @@
+[
+  { "id": "mcu", "name": "MCU (Marvel Studios)", "short": "MCU", "color": "#e62429", "text": "#ffffff" },
+  { "id": "sony", "name": "Sony Pictures", "short": "Sony", "color": "#7c3aed", "text": "#ffffff" },
+  { "id": "fox", "name": "20th Century Fox", "short": "Fox", "color": "#0b7d73", "text": "#ffffff" },
+  { "id": "otras", "name": "Otras películas y live action", "short": "Otras", "color": "#8a5a1f", "text": "#ffffff" },
+  { "id": "netflix", "name": "Netflix (Defenders)", "short": "Netflix", "color": "#b3176f", "text": "#ffffff" },
+  { "id": "tv", "name": "TV: ABC, Hulu, Freeform y FX", "short": "TV", "color": "#23772e", "text": "#ffffff" },
+  { "id": "animacion", "name": "Animación", "short": "Animación", "color": "#f07a12", "text": "#000000" }
+]
