@@ -2,8 +2,9 @@
 import { ref } from 'vue'
 import { KINDS, KIND_LABEL, universes } from '../lib/graph'
 import { filters, progress, setAllUniverses, toggleKind, toggleUniverse } from '../lib/store'
+import { authReady, user } from '../lib/session'
 
-const emit = defineEmits<{ export: []; import: [file: File]; reset: [] }>()
+const emit = defineEmits<{ export: []; import: [file: File]; reset: []; account: [] }>()
 const fileInput = ref<HTMLInputElement | null>(null)
 
 function onFile(e: Event) {
@@ -88,7 +89,22 @@ const pct = (done: number, total: number) => (total ? Math.round((done / total) 
 
     <section class="sec">
       <h2>Tu progreso</h2>
-      <p class="hint">Se guarda en este navegador. Expórtalo para pasarlo a otro dispositivo.</p>
+      <template v-if="user">
+        <p class="hint">
+          Se guarda en tu cuenta (<strong class="hint__email">{{ user.email }}</strong>): lo ves en cualquier
+          dispositivo donde entres.
+        </p>
+        <button type="button" class="btn btn--ghost account-btn" @click="emit('account')">Tu cuenta</button>
+      </template>
+      <template v-else>
+        <p class="hint">
+          Se guarda solo en este navegador. Entra o crea una cuenta para guardarlo en la nube y verlo en otros
+          dispositivos.
+        </p>
+        <button type="button" class="btn btn--ink account-btn" :disabled="!authReady" @click="emit('account')">
+          Entrar o crear cuenta
+        </button>
+      </template>
       <div class="actions">
         <button type="button" class="btn btn--ghost" @click="emit('export')">Exportar JSON</button>
         <button type="button" class="btn btn--ghost" @click="fileInput?.click()">Importar JSON</button>
@@ -321,6 +337,15 @@ const pct = (done: number, total: number) => (total ? Math.round((done / total) 
   margin: 10px 0 0;
   font: 400 14px/1.45 var(--font-text);
   color: var(--muted);
+}
+.hint__email {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.account-btn {
+  width: 100%;
+  margin-top: 12px;
 }
 .actions {
   display: flex;

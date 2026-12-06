@@ -23,7 +23,7 @@ Abre la URL que muestra Vite (por defecto http://localhost:5173).
 npm run build
 ```
 
-El resultado queda en `dist/`. Es un sitio estático sin backend: puedes subir esa carpeta a GitHub Pages, Netlify, Cloudflare Pages o cualquier servidor de archivos. Como `vite.config.ts` usa `base: './'`, funciona también desde una subcarpeta. Para probar el build en local:
+El resultado queda en `dist/`. Es un sitio estático (las cuentas las resuelve Appwrite desde el navegador): puedes subir esa carpeta a Vercel, GitHub Pages, Netlify, Cloudflare Pages o cualquier servidor de archivos. Si lo publicas en un dominio nuevo, regístralo antes en Appwrite (ver más abajo). Como `vite.config.ts` usa `base: './'`, funciona también desde una subcarpeta. Para probar el build en local:
 
 ```bash
 npm run preview
@@ -52,10 +52,34 @@ También revisa el esquema de cada título, avisa cuando un título depende de o
 - **Ruta a Doomsday**: muestra solo los ancestros de *Avengers: Doomsday* y recalcula el layout.
 - **Filtros**: universos (con su progreso), tipo y "Ocultar lo ya visto". En móvil están en el botón *Filtros*.
 - **Buscador**: autocompleta (sin importar tildes ni mayúsculas) y centra el grafo en el título elegido; si estaba oculto por un filtro, ajusta los filtros para mostrarlo.
-- **Exportar / Importar JSON**: para pasar tu progreso entre dispositivos. El progreso se guarda en `localStorage` del navegador.
+- **Entrar / Crear cuenta** (opcional): con email y contraseña. Con sesión, el progreso se guarda en la nube y lo ves en cualquier dispositivo. Sin sesión, se guarda solo en `localStorage` del navegador.
+- **Exportar / Importar JSON**: copia de seguridad del progreso, o para pasarlo entre dispositivos sin cuenta.
 - **Borrar progreso**: pide confirmación dentro de la página.
 
 Estados de un nodo: **visto** (relleno oscuro con check rojo), **listo para ver** (borde amarillo: ya viste todos sus requisitos; los títulos sin requisitos siempre están listos), **bloqueado** (normal) y **próximamente** (borde punteado con trama).
+
+## Cuentas y progreso en la nube (Appwrite)
+
+El login y el progreso usan [Appwrite Cloud](https://appwrite.io), proyecto `ruta-marvel-back` (región Nueva York). La configuración del cliente está en `.env`: son valores públicos (el navegador los necesita), no secretos. Para apuntar a otro proyecto, sobrescríbelos en `.env.local`.
+
+```
+VITE_APPWRITE_ENDPOINT=https://nyc.cloud.appwrite.io/v1
+VITE_APPWRITE_PROJECT_ID=6b14e0a2002ba0875a77
+```
+
+Lo que hay en el proyecto de Appwrite:
+
+- **Auth**: método email + contraseña (mínimo 8 caracteres). No hay verificación de email ni recuperación de contraseña.
+- **Plataformas web**: `localhost` y `ruta-marvel.vercel.app`. Appwrite rechaza las peticiones de cualquier otro dominio, así que si publicas en otro sitio, agrégalo en *Overview → Platforms*.
+- **Base de datos** `ruta-marvel` (TablesDB), tabla `progress`: una fila por usuario, con ID de fila = ID del usuario y una columna `seen` (lista de IDs de títulos, texto de hasta 64 caracteres). La tabla tiene seguridad por fila: cualquier usuario con sesión puede crear su fila, y solo él puede leerla, cambiarla o borrarla.
+
+Cómo funciona (`src/lib/session.ts`):
+
+- **La sesión persiste al cerrar el navegador.** La guarda el SDK de Appwrite (una cookie y, si el navegador bloquea cookies de terceros, una copia en `localStorage`) y dura 1 año por defecto. Al abrir la página se recupera con `account.get()`. En la consola verás el aviso *"Appwrite is using localStorage for session management"*: es normal mientras el endpoint sea `cloud.appwrite.io` y la app esté en otro dominio. Para quitarlo, configura un dominio propio para la API (por ejemplo `api.tudominio.com`).
+- **Sincronización.** El progreso sigue en `localStorage` como caché. Con sesión, cada cambio se sube a Appwrite casi al instante (en ~1 s). Si no hay red, queda marcado como pendiente y se sube cuando vuelve la conexión o al volver a abrir la página. Al volver a la pestaña, se trae lo que marcaste en otro dispositivo.
+- **Al entrar**, lo que habías marcado sin cuenta en ese navegador se suma a lo que ya tenía la cuenta.
+- **Al salir**, se sube lo pendiente y se borra la copia local: el progreso queda en la cuenta.
+- *Borrar progreso* e *Importar JSON* también cambian el progreso de la cuenta si hay sesión.
 
 ## Datos
 
@@ -84,9 +108,11 @@ src/
   lib/graph.ts     índices, ancestros, profundidad de columnas y búsqueda
   lib/layout.ts    layout con elkjs (layered, de izquierda a derecha) y zona de independientes
   lib/store.ts     progreso (localStorage), filtros, selección y estados
-  components/      nodo, zona, panel de detalle, filtros, buscador y diálogo
+  lib/appwrite.ts  cliente de Appwrite e IDs de la base y la tabla
+  lib/session.ts   sesión (login, registro, logout) y sincronización del progreso con Appwrite
+  components/      nodo, zona, panel de detalle, filtros, buscador, diálogos de confirmación y de cuenta
 scripts/
   validate.mjs     validación del catálogo
 ```
 
-Stack: Vue 3, Vite, TypeScript, Vue Flow (`@vue-flow/core`, `minimap`, `controls`, `background`) y elkjs. Tipografías Anton y Barlow servidas localmente con Fontsource.
+Stack: Vue 3, Vite, TypeScript, Vue Flow (`@vue-flow/core`, `minimap`, `controls`, `background`), elkjs y el SDK web de Appwrite (`appwrite`). Tipografías Anton y Barlow servidas localmente con Fontsource.

@@ -10,5 +10,7 @@ import '@vue-flow/controls/dist/style.css'
 import '@vue-flow/minimap/dist/style.css'
 import './style.css'
 import App from './App.vue'
+import { initSession } from './lib/session'
 
 createApp(App).mount('#app')
+void initSession()

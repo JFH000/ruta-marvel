@@ -11,6 +11,7 @@ import SearchBox from './components/SearchBox.vue'
 import DetailPanel from './components/DetailPanel.vue'
 import FilterPanel from './components/FilterPanel.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import AuthDialog from './components/AuthDialog.vue'
 import { FINALE_ID, allEdges, ancestorsOf, byRelease, isolatedIds, titleById, universeById } from './lib/graph'
 import { NODE_H, NODE_W, computeLayout } from './lib/layout'
 import type { XY } from './lib/layout'
@@ -29,6 +30,7 @@ import {
   toast,
   visibleIds,
 } from './lib/store'
+import { authReady, syncState, user } from './lib/session'
 
 const FLOW_ID = 'ruta-marvel'
 const PANEL_W = 420
@@ -203,6 +205,12 @@ const titulos = (n: number) => `${n} ${n === 1 ? 'título' : 'títulos'}`
 
 type DialogState = { kind: 'reset' } | { kind: 'import'; ids: string[]; ignored: number } | null
 const dialog = ref<DialogState>(null)
+const authOpen = ref(false)
+
+function openAccount() {
+  menuOpen.value = false
+  authOpen.value = true
+}
 
 function exportProgress() {
   const data = {
@@ -251,7 +259,7 @@ function confirmDialog() {
 
 // ------------------------------------------------------------------ teclado
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !dialog.value) {
+  if (e.key === 'Escape' && !dialog.value && !authOpen.value) {
     if (menuOpen.value) menuOpen.value = false
     else selectedId.value = null
   }
@@ -296,6 +304,21 @@ const pct = computed(() => (progress.value.total ? (progress.value.done / progre
       </div>
       <button
         type="button"
+        class="btn top__account"
+        :class="[user ? 'btn--ghost' : 'btn--ink', `is-${syncState}`]"
+        :disabled="!authReady"
+        :aria-label="user ? `Tu cuenta: ${user.email}` : 'Entrar o crear cuenta'"
+        :title="user ? user.email : 'Guarda tu progreso en la nube'"
+        @click="openAccount"
+      >
+        <template v-if="user">
+          <span class="top__avatar" aria-hidden="true">{{ user.email.charAt(0).toUpperCase() }}</span>
+          <span class="top__email">{{ user.email }}</span>
+        </template>
+        <template v-else>{{ authReady ? 'Entrar' : 'Cuenta' }}</template>
+      </button>
+      <button
+        type="button"
         class="btn btn--ghost top__menu"
         :aria-expanded="menuOpen"
         aria-controls="side"
@@ -307,7 +330,7 @@ const pct = computed(() => (progress.value.total ? (progress.value.done / progre
 
     <div class="main">
       <aside id="side" class="side" :class="{ 'is-open': menuOpen }">
-        <FilterPanel @export="exportProgress" @import="readImport" @reset="dialog = { kind: 'reset' }" />
+        <FilterPanel @export="exportProgress" @import="readImport" @reset="dialog = { kind: 'reset' }" @account="openAccount" />
       </aside>
 
       <main class="canvas" :class="{ 'has-detail': selectedId }">
@@ -364,8 +387,8 @@ const pct = computed(() => (progress.value.total ? (progress.value.done / progre
       @confirm="confirmDialog"
       @cancel="dialog = null"
     >
-      Se desmarcará todo lo que marcaste como visto ({{ titulos(progress.done) }}). No se puede deshacer; exporta
-      antes si quieres una copia.
+      Se desmarcará todo lo que marcaste como visto ({{ titulos(progress.done) }}){{ user ? ', también en tu cuenta' : '' }}.
+      No se puede deshacer; exporta antes si quieres una copia.
     </ConfirmDialog>
     <ConfirmDialog
       :open="dialog?.kind === 'import'"
@@ -374,9 +397,11 @@ const pct = computed(() => (progress.value.total ? (progress.value.done / progre
       @confirm="confirmDialog"
       @cancel="dialog = null"
     >
-      En este navegador tienes {{ titulos(progress.done) }} como vistos. El archivo trae
+      {{ user ? 'En tu cuenta' : 'En este navegador' }} tienes {{ titulos(progress.done) }} como vistos. El archivo trae
       {{ titulos(dialog?.kind === 'import' ? dialog.ids.length : 0) }} y sustituirá lo que hay ahora.
     </ConfirmDialog>
+
+    <AuthDialog :open="authOpen" @close="authOpen = false" />
 
     <div class="toast-region" aria-live="polite">
       <p v-if="toast" :key="toast.key" class="toast">{{ toast.text }}</p>
