@@ -104,6 +104,14 @@ body {
   color: var(--red);
   border-color: var(--red);
 }
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn:disabled:active {
+  transform: none;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
 .btn--sm {
   min-height: 36px;
   padding: 0 12px;
@@ -179,6 +187,50 @@ body {
 }
 .top__count strong {
   font: 400 20px var(--font-display);
+}
+
+/* Cuenta: "Entrar" sin sesión; con sesión, inicial + email y un punto con el estado de guardado. */
+.top__account {
+  flex: none;
+  max-width: 230px;
+  padding: 0 12px;
+}
+.top__avatar {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  border: 2px solid #000;
+  font: 400 15px/1 var(--font-display);
+}
+.top__avatar::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: #1db954;
+}
+.top__account.is-loading .top__avatar::after,
+.top__account.is-saving .top__avatar::after {
+  background: var(--yellow);
+}
+.top__account.is-offline .top__avatar::after,
+.top__account.is-error .top__avatar::after {
+  background: var(--red);
+}
+.top__email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .main {
@@ -276,6 +328,12 @@ body {
 .vue-flow__node.zone-node {
   pointer-events: none;
 }
+/* Vue Flow pone `pointer-events: none` en línea a los nodos que no son seleccionables ni arrastrables y no
+   tienen listeners de clic, y aquí todos lo son. Los de título sí tienen botones (check y detalles), así que
+   se reactivan; sin esto los clics atraviesan el nodo y caen en el fondo del grafo. */
+.vue-flow__node-title {
+  pointer-events: all !important;
+}
 .vue-flow__edge .vue-flow__edge-path {
   stroke: var(--edge);
   stroke-width: 1.8;
@@ -337,11 +395,11 @@ body {
 @media (max-width: 820px) {
   .top {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
     grid-template-areas:
-      'brand progress menu'
-      'search search search'
-      'actions actions actions';
+      'brand progress account menu'
+      'search search search search'
+      'actions actions actions actions';
     gap: 10px;
     padding: 8px 10px 10px;
   }
@@ -369,6 +427,14 @@ body {
   .top__menu {
     grid-area: menu;
     display: inline-flex;
+  }
+  .top__account {
+    grid-area: account;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .top__email {
+    display: none;
   }
   .top__progress {
     grid-area: progress;
