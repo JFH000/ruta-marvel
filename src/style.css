@@ -276,6 +276,12 @@ body {
 .vue-flow__node.zone-node {
   pointer-events: none;
 }
+/* Vue Flow pone `pointer-events: none` en línea a los nodos que no son seleccionables ni arrastrables y no
+   tienen listeners de clic, y aquí todos lo son. Los de título sí tienen botones (check y detalles), así que
+   se reactivan; sin esto los clics atraviesan el nodo y caen en el fondo del grafo. */
+.vue-flow__node-title {
+  pointer-events: all !important;
+}
 .vue-flow__edge .vue-flow__edge-path {
   stroke: var(--edge);
   stroke-width: 1.8;
